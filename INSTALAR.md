@@ -8,6 +8,45 @@ Regras gerais:
 - Mac: use Homebrew. Windows: use winget, e no PowerShell use `npm.cmd` e `npx.cmd` no lugar de `npm` e `npx`.
 - Nas pastas abaixo, `~` é a pasta do usuário (no Windows, `%USERPROFILE%`).
 - Se uma skill com o mesmo nome já existir em `~/.claude/skills`, pergunte antes de substituir.
+- No winget, acrescente sempre `--accept-package-agreements --accept-source-agreements` (sem isso ele pode parar esperando uma resposta que o aluno não vê).
+- No Windows, chame o Python pelo inicializador `py -3.12` (o comando `python` pode abrir a Microsoft Store).
+- **Se algum passo der erro, contorne e siga**: veja a seção "Se der problema" logo abaixo.
+
+## Se der problema: contorne e siga
+
+O aluno é leigo e não sabe resolver erro. Quem resolve é você. Regras:
+
+1. **Não pare na primeira falha.** Leia a mensagem de erro, descubra a causa e tente outro caminho. Use a tabela abaixo para os problemas conhecidos.
+2. **Explique em uma frase simples** o que aconteceu e o que você vai tentar ("o Windows bloqueou o comando por segurança; vou rodar de outro jeito, só para esta instalação").
+3. **Um passo travado não trava o resto.** Se algo não tiver solução depois de 2 ou 3 tentativas diferentes, anote, siga com os outros passos e, no relatório final, diga o que ficou faltando e o que o aluno pode fazer.
+4. **Nunca contorne mexendo em segurança de forma permanente** (desligar antivírus, mudar política do Windows para sempre, rodar tudo como administrador sem necessidade). Prefira soluções que valem só para aquele comando.
+5. **Comandos que fazem perguntas travam a instalação**, porque o aluno não vê a pergunta. Sempre use as opções que pulam perguntas (`-y`, `--yes`, `-e`, `--accept-package-agreements --accept-source-agreements` no winget).
+
+### Windows
+
+| Sintoma | Causa | O que fazer |
+|---|---|---|
+| `python` abre a Microsoft Store ou diz que não existe, mesmo depois de instalar | Atalho falso do Windows ("aliases de execução") | Use o inicializador `py -3.12` no lugar de `python`, ou o caminho completo `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`. Para os ambientes, crie com `py -3.12 -m venv <pasta>` e depois use sempre o Python de dentro do ambiente (`<pasta>\Scripts\python.exe`). |
+| Erro em vermelho dizendo que a execução de scripts está desabilitada (`npx.ps1`, `npm.ps1`, `install.ps1`) | Política de execução do PowerShell | Use `npm.cmd` e `npx.cmd`. Para um instalador `.ps1`, rode só aquele arquivo com `powershell -ExecutionPolicy Bypass -File .\install.ps1 ...`. Não mude a política do computador. |
+| Programa recém-instalado "não encontrado" | O terminal ainda não leu o novo caminho | Recarregue o caminho na mesma janela: `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`. Se ainda falhar, use o caminho completo do programa ou peça ao aluno para fechar e abrir o Claude. |
+| `winget` não existe | Windows antigo ou sem o "Instalador de Aplicativo" | Peça ao aluno para atualizar o "Instalador de Aplicativo" (App Installer) pela Microsoft Store, ou baixe os instaladores oficiais (nodejs.org, python.org, git-scm.com, gyan.dev para o FFmpeg). No instalador do Python, marque "Add python.exe to PATH". |
+| winget pede para aceitar termos e fica parado | Pergunta escondida | Repita com `--accept-package-agreements --accept-source-agreements`. |
+| A pasta criada na Área de Trabalho não aparece | A Área de Trabalho está dentro do OneDrive | Descubra o caminho real com `[Environment]::GetFolderPath('Desktop')` e crie a pasta lá. |
+| Comandos com `~`, `/` ou `$env:` falham | Você está rodando no Git Bash, não no PowerShell (ou o contrário) | Confira qual terminal está usando e adapte: no Git Bash, use `~` e `/c/Users/...`; no PowerShell, use `$env:USERPROFILE` e `\`. |
+| Download parado ou cortado no meio (modelos do Whisper, Earshot, torch) | Antivírus ou internet instável | Tente de novo; o pip e os modelos retomam. Se o antivírus bloquear, avise o aluno e peça para ele liberar só aquele arquivo, sem desligar o antivírus. |
+| Erro "Microsoft Visual C++ 14.0 is required" ou DLL faltando | Falta o Visual C++ Redistributable | `winget install --id Microsoft.VCRedist.2015+.x64 -e`, e confira se está usando o Python 3.12 (as versões mais novas às vezes não têm pacote pronto). |
+| Erro de caminho longo demais (`path too long`) | Limite antigo do Windows | Crie os ambientes em pastas curtas, direto na pasta do usuário, como já está nas instruções. |
+| Script `.sh` (de Mac/Linux) não roda | O Windows não tem bash por padrão | Rode com o Git Bash: `"C:\Program Files\Git\bin\bash.exe" caminho/do/script.sh`. |
+
+### Mac
+
+| Sintoma | Causa | O que fazer |
+|---|---|---|
+| `python3.12 -m venv` falha (`ensurepip`, `libexpat`, `pyexpat`) | Problema conhecido do Python do Homebrew em algumas versões do macOS | Instale o uv (`brew install uv`) e crie o ambiente com `uv venv --python 3.12 <pasta>`; instale os pacotes com `uv pip install --python <pasta>/bin/python <pacotes>`. |
+| Homebrew não instalado | Mac novo | O instalador do Homebrew pede a senha do Mac, e você não pode digitar senhas. Mostre ao aluno o comando oficial de brew.sh para ele colar no app Terminal, explique que a senha não aparece enquanto ele digita, e espere ele avisar que terminou. |
+| Janela pedindo para instalar as "Ferramentas de Linha de Comando" | O Mac precisa delas para o Git e o Homebrew | Peça ao aluno para clicar em Instalar e esperar terminar. |
+| `brew` não encontrado logo depois de instalar | O terminal ainda não conhece o caminho | Use `/opt/homebrew/bin/brew` (Macs com chip Apple) ou `/usr/local/bin/brew` (Macs Intel). |
+| Erro de permissão ao instalar com o brew | O Homebrew pertence a outro usuário do Mac | Explique ao aluno e use alternativas que não precisam do brew (uv para Python, instalador oficial do nodejs.org). |
 
 ## 1. Programas
 
@@ -23,11 +62,15 @@ No Windows, feche e abra o PowerShell depois de instalar, para os programas apar
 
 ## 2. Ambientes de Python
 
-Crie cada ambiente na pasta do usuário:
+Crie cada ambiente na pasta do usuário. O comando para criar muda conforme o sistema:
+- Mac: `python3.12 -m venv <pasta>` (se falhar, use o uv, como na seção "Se der problema").
+- Windows: `py -3.12 -m venv "$env:USERPROFILE\<pasta>"`.
 
-1. **`.whisper-env`** (transcrição): `python -m venv ~/.whisper-env` e, dentro dele, `pip install openai-whisper numpy yt-dlp`. Teste transcrevendo um áudio curto.
+Depois de criado, instale os pacotes **sempre com o Python de dentro do ambiente** (`<pasta>/bin/python -m pip install ...` no Mac; `<pasta>\Scripts\python.exe -m pip install ...` no Windows). Assim não importa qual Python o computador chama de `python`.
+
+1. **`.whisper-env`** (transcrição): crie `~/.whisper-env` e, dentro dele, instale `openai-whisper numpy yt-dlp`. Teste transcrevendo um áudio curto.
 2. **`.earshot-env`** (os "ouvidos" das skills de som):
-   - `python -m venv ~/.earshot-env`
+   - crie `~/.earshot-env`
    - `pip install torch --index-url https://download.pytorch.org/whl/cpu`
    - `pip install "earshot[mcp] @ git+https://github.com/Leonxlnx/earshot"`
    - `pip install numpy scipy soundfile pyloudnorm matplotlib`
@@ -43,18 +86,18 @@ Copie todas as pastas de `skills/` deste repositório para `~/.claude/skills/`: 
 
 ## 4. Skills que vêm direto da fonte oficial
 
-Estas skills são de outros autores e são instaladas direto do repositório deles, que fica sempre atualizado. Para cada uma, prefira `npx skills add <repositório> -g` (escolha **Claude Code** quando perguntar). Se não funcionar, clone o repositório numa pasta temporária e copie a pasta indicada para `~/.claude/skills/`.
+Estas skills são de outros autores e são instaladas direto do repositório deles, que fica sempre atualizado. Para cada uma, prefira `npx skills add <repositório> -g -a claude-code --skill '*' -y` (as opções `-a claude-code` e `-y` evitam perguntas que travariam a instalação). Se não funcionar, clone o repositório numa pasta temporária e copie a pasta indicada para `~/.claude/skills/`.
 
 | Skill | Repositório | Pasta da skill | Observação |
 |---|---|---|---|
-| hyperframes, hyperframes-cli, hyperframes-registry, media-use, figma, slideshow, remotion-to-hyperframes, reverse-any-video, style-sampling | heygen-com/hyperframes | (instala todas) | `npx skills add heygen-com/hyperframes --all -g` |
+| hyperframes, hyperframes-cli, hyperframes-registry, media-use, figma, slideshow, remotion-to-hyperframes, reverse-any-video, style-sampling | heygen-com/hyperframes | (instala todas) | `npx skills add heygen-com/hyperframes -g -a claude-code --skill '*' -y` |
 | mapcast | 21prnv/mapcast | `skills/mapcast` | baixa mapas e Chromium no primeiro uso |
 | gbro-collage-info | pyang5166/gbro-collage-info | raiz do repositório | rode `scripts/check_setup.sh` (no Windows, pelo Git Bash) |
 | ffmpeg-skill | kajisho5/ffmpeg-skill | `skills/ffmpeg-skill` | |
 | rea-video | JuneYaooo/rea-video | `skills/rea-video` | precisa do pacote do passo 2.3 |
 | humanizer | blader/humanizer | raiz do repositório | textos em inglês |
 | humanizador | profdorly/humanizador | raiz do repositório | textos em português |
-| lemo-opuscar | lemomo-ai/lemo-opuscar | `plugin/skills/lemo-opuscar` | ou como plugin: `claude plugin marketplace add lemomo-ai/lemo-opuscar` e `claude plugin install lemo-opuscar@lemolab`. No primeiro uso ele baixa a biblioteca de estilos em `~/lemo-opuscar` |
+| lemo-opuscar | lemomo-ai/lemo-opuscar | `plugin/skills/lemo-opuscar` | copie a pasta para `~/.claude/skills/lemo-opuscar` (o comando `claude plugin` não existe no app do Claude, não use). No primeiro uso ele baixa a biblioteca de estilos em `~/lemo-opuscar` |
 | foley | ekcheungAI/foley-skill | `foley` | usa o Earshot do passo 2.2 |
 | video-use (opcional) | browser-use/video-use | siga o `install.md` do repositório | precisa de uma chave da ElevenLabs; pergunte ao aluno se ele quer instalar |
 
@@ -82,4 +125,4 @@ Diga ao aluno:
 
 ## Atualizar
 
-Quando o aluno pedir para atualizar: baixe a versão nova deste repositório, mostre quais skills mudaram e substitua só depois que ele confirmar. Para as skills do passo 4, rode de novo `npx skills add <repositório> -g` (ou `claude plugin update` no caso do lemo-opuscar).
+Quando o aluno pedir para atualizar: baixe a versão nova deste repositório, mostre quais skills mudaram e substitua só depois que ele confirmar. Para as skills do passo 4, rode `npx skills update -g` (ou de novo o `npx skills add` do passo 4; no lemo-opuscar, copie de novo a pasta do repositório).

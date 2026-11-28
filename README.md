@@ -13,7 +13,7 @@ Sou iniciante: explique cada passo em português simples, me peça permissão an
 
 1. Descubra se meu computador é Mac ou Windows e use o caminho certo:
    - Mac: Homebrew (instale se faltar).
-   - Windows: winget, e no PowerShell use npm.cmd e npx.cmd.
+   - Windows: winget, e no PowerShell use npm.cmd e npx.cmd. Para o Python, use "py -3.12" (o comando "python" pode abrir a Microsoft Store).
 
 2. Confira e instale só o que faltar: Node.js LTS, Python 3.12, FFmpeg e Git. No Windows, também o Visual C++ Redistributable (Microsoft.VCRedist.2015+.x64).
 
@@ -22,13 +22,15 @@ Sou iniciante: explique cada passo em português simples, me peça permissão an
    - .earshot-env: com torch (versão CPU), earshot[mcp] de git+https://github.com/Leonxlnx/earshot, e numpy, scipy, soundfile, pyloudnorm e matplotlib. Depois rode "earshot doctor --fetch" (baixa cerca de 1 GB, me avise que demora).
    Instale também yt-dlp, rea-video[ocr] de git+https://github.com/JuneYaooo/rea-video, e o Playwright com o navegador Chromium.
 
-4. Instale as skills do HyperFrames: npx skills add heygen-com/hyperframes --all -g (escolha Claude Code quando perguntar).
+4. Instale as skills do HyperFrames: npx skills add heygen-com/hyperframes -g -a claude-code --skill '*' -y
 
 5. Baixe o repositório do curso numa pasta temporária, me mostre a lista de skills que tem nele e copie as skills para a minha pasta de skills do Claude (.claude/skills). Se eu já tiver alguma skill com o mesmo nome, me pergunte antes de substituir. Depois siga o arquivo INSTALAR.md do repositório para os passos extras de cada skill.
 
 6. Crie na minha Área de Trabalho a pasta "Meus vídeos" com as subpastas BRUTO, ESTILOS, TRABALHO e FINAL.
 
 7. No fim, me diga o que foi instalado, o que já estava instalado, se algo deu erro e como eu começo a editar meu primeiro vídeo.
+
+Se algum passo der erro, não pare: descubra a causa, tente outro caminho (o INSTALAR.md tem uma seção "Se der problema" com as soluções mais comuns) e siga com o resto. No fim, me diga o que ficou faltando, se algo ficou.
 ```
 
 ## Como usar
